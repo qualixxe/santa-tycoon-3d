@@ -1,0 +1,1663 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Santa's Toy Factory 3D — Arcade Idle Tycoon</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Nunito:wght@800;900&display=swap');
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
+    }
+
+    body {
+      overflow: hidden;
+      background: #141b29;
+      font-family: 'Nunito', sans-serif;
+      color: #ffffff;
+    }
+
+    canvas {
+      display: block;
+      width: 100vw;
+      height: 100vh;
+    }
+
+    /* --- ВЕРХНИЙ АРКАДНЫЙ ИНТЕРФЕЙС КАК НА СКРИНШОТЕ --- */
+    #top-ui {
+      position: fixed;
+      top: 14px;
+      left: 14px;
+      right: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      pointer-events: none;
+      z-index: 20;
+      gap: 10px;
+    }
+
+    .res-bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .res-pill {
+      background: rgba(14, 18, 28, 0.88);
+      border: 2.5px solid rgba(255, 255, 255, 0.16);
+      border-radius: 999px;
+      padding: 6px 16px 6px 8px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 118px;
+      box-shadow: 0 5px 14px rgba(0, 0, 0, 0.55);
+      pointer-events: auto;
+    }
+
+    .res-icon {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.25rem;
+      box-shadow: inset 0 -3px 0 rgba(0,0,0,0.25);
+    }
+
+    .icon-gift { background: linear-gradient(135deg, #ff4d6d, #c9184a); }
+    .icon-coin { background: linear-gradient(135deg, #ffd166, #f77f00); }
+    .icon-gem  { background: linear-gradient(135deg, #06d6a0, #118ab2); }
+
+    .res-count {
+      font-family: 'Fredoka', sans-serif;
+      font-size: 1.25rem;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      text-shadow: 0 2px 0 rgba(0,0,0,0.8);
+    }
+
+    .top-actions {
+      display: flex;
+      gap: 10px;
+      pointer-events: auto;
+    }
+
+    .icon-btn {
+      width: 46px;
+      height: 46px;
+      border-radius: 14px;
+      background: rgba(18, 24, 38, 0.9);
+      border: 2.5px solid rgba(255, 255, 255, 0.22);
+      color: #fff;
+      font-size: 1.35rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 5px 12px rgba(0,0,0,0.5);
+      transition: transform 0.1s;
+    }
+
+    .icon-btn:active {
+      transform: scale(0.92);
+    }
+
+    /* --- БОКОВЫЕ КНОПКИ КАК НА СКРИНШОТЕ (СЛЕВА) --- */
+    #left-sidebar {
+      position: fixed;
+      top: 120px;
+      left: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      z-index: 20;
+    }
+
+    .side-badge {
+      width: 62px;
+      height: 62px;
+      border-radius: 16px;
+      background: linear-gradient(180deg, #3a475e 0%, #1f2736 100%);
+      border: 3px solid #8d99ae;
+      box-shadow: 0 6px 0 #111622, 0 10px 18px rgba(0,0,0,0.5);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.1s;
+      position: relative;
+    }
+
+    .side-badge:active {
+      transform: translateY(4px);
+      box-shadow: 0 2px 0 #111622;
+    }
+
+    .side-badge.boost-active {
+      border-color: #06d6a0;
+      background: linear-gradient(180deg, #06d6a0 0%, #0b7a5c 100%);
+    }
+
+    .side-badge span.emoji { font-size: 1.6rem; line-height: 1; }
+    .side-badge span.lbl {
+      font-size: 0.62rem;
+      font-weight: 900;
+      text-transform: uppercase;
+      margin-top: 3px;
+      text-shadow: 0 1px 2px #000;
+    }
+
+    /* --- КРУПНЫЙ ТАЙМЕР ПОСТАВКИ / СОБЫТИЯ СВЕРХУ ПО ЦЕНТРУ --- */
+    #center-timer-wrap {
+      position: fixed;
+      top: 66px;
+      left: 50%;
+      transform: translateX(-50%);
+      text-align: center;
+      pointer-events: none;
+      z-index: 15;
+    }
+
+    #big-timer {
+      font-family: 'Fredoka', sans-serif;
+      font-size: 2.9rem;
+      font-weight: 700;
+      color: #ffffff;
+      -webkit-text-stroke: 2.5px #111622;
+      text-shadow: 0 5px 0 #111622, 0 8px 18px rgba(0,0,0,0.65);
+      line-height: 1;
+      letter-spacing: 1px;
+    }
+
+    #timer-sub {
+      font-size: 0.78rem;
+      font-weight: 900;
+      color: #ffd166;
+      text-transform: uppercase;
+      text-shadow: 0 2px 4px #000;
+      margin-top: 2px;
+    }
+
+    /* --- ИНДИКАТОР РЮКЗАКА ИГРОКА ВНИЗУ --- */
+    #carry-hud {
+      position: fixed;
+      bottom: 22px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(14, 18, 28, 0.88);
+      border: 2.5px solid rgba(255, 209, 102, 0.5);
+      border-radius: 999px;
+      padding: 8px 22px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      z-index: 20;
+      pointer-events: none;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.6);
+    }
+
+    #carry-text {
+      font-family: 'Fredoka', sans-serif;
+      font-size: 1.05rem;
+      color: #fff;
+    }
+
+    .carry-bar-bg {
+      width: 110px;
+      height: 12px;
+      background: rgba(255,255,255,0.14);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .carry-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #ff4d6d, #ffd166);
+      border-radius: 999px;
+      transition: width 0.15s ease;
+    }
+
+    /* --- ПЛАВАЮЩИЙ ВИРТУАЛЬНЫЙ ДЖОЙСТИК (ПОЯВЛЯЕТСЯ В ЛЮБОМ МЕСТЕ ЭКРАНА) --- */
+    #joystick-base {
+      position: fixed;
+      width: 120px;
+      height: 120px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(255,255,255,0.08) 0%, rgba(255,255,255,0.22) 100%);
+      border: 3px solid rgba(255, 255, 255, 0.45);
+      box-shadow: 0 0 25px rgba(0,0,0,0.4);
+      pointer-events: none;
+      display: none;
+      transform: translate(-50%, -50%);
+      z-index: 50;
+    }
+
+    #joystick-stick {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #ffffff, #ffd166);
+      border: 3px solid #1d263b;
+      box-shadow: 0 5px 12px rgba(0,0,0,0.5);
+      transform: translate(-50%, -50%);
+    }
+
+    /* --- ВСПЛЫВАЮЩИЕ 3D-МЕТКИ ЦЕН НА ПЛОЩАДКАХ И ВЫЛЕТАЮЩИЕ ЦИФРЫ --- */
+    #world-labels {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 12;
+    }
+
+    .pad-tag {
+      position: absolute;
+      transform: translate(-50%, -100%);
+      background: rgba(14, 18, 28, 0.92);
+      border: 2.5px solid #ffffff;
+      border-radius: 14px;
+      padding: 5px 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      box-shadow: 0 6px 14px rgba(0,0,0,0.65);
+      transition: transform 0.1s;
+      white-space: nowrap;
+    }
+
+    .pad-tag.ready {
+      border-color: #06d6a0;
+      box-shadow: 0 0 16px rgba(6, 214, 160, 0.65);
+    }
+
+    .pad-tag-title {
+      font-size: 0.68rem;
+      font-weight: 900;
+      color: #ffd166;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+
+    .pad-tag-cost {
+      font-family: 'Fredoka', sans-serif;
+      font-size: 1.05rem;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .pop-num {
+      position: fixed;
+      font-family: 'Fredoka', sans-serif;
+      font-size: 1.3rem;
+      font-weight: 700;
+      color: #ffd166;
+      -webkit-text-stroke: 1.5px #111622;
+      text-shadow: 0 3px 6px rgba(0,0,0,0.7);
+      pointer-events: none;
+      z-index: 60;
+      animation: popRise 0.85s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes popRise {
+      0% { opacity: 1; transform: translate(-50%, 0) scale(0.8); }
+      40% { opacity: 1; transform: translate(-50%, -28px) scale(1.15); }
+      100% { opacity: 0; transform: translate(-50%, -58px) scale(0.95); }
+    }
+
+    /* --- МОДАЛЬНОЕ ОКНО МАГАЗИНА / НАСТРОЕК --- */
+    #modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(8, 12, 22, 0.78);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      padding: 20px;
+    }
+
+    .modal-box {
+      background: linear-gradient(180deg, #24304a 0%, #151c2c 100%);
+      border: 3px solid #ffd166;
+      border-radius: 24px;
+      width: 100%;
+      max-width: 440px;
+      padding: 22px;
+      box-shadow: 0 15px 40px rgba(0,0,0,0.8);
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+      border-bottom: 2px solid rgba(255,255,255,0.1);
+      padding-bottom: 10px;
+    }
+
+    .modal-header h2 {
+      font-family: 'Fredoka', sans-serif;
+      font-size: 1.4rem;
+      color: #ffd166;
+    }
+
+    .close-modal {
+      background: #e63946;
+      border: none;
+      color: #fff;
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      font-weight: 900;
+      font-size: 1.1rem;
+      cursor: pointer;
+    }
+
+    .shop-row {
+      background: rgba(0,0,0,0.28);
+      border: 2px solid rgba(255,255,255,0.1);
+      border-radius: 16px;
+      padding: 12px 14px;
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .shop-btn {
+      background: linear-gradient(180deg, #06d6a0, #049a73);
+      border: none;
+      border-radius: 12px;
+      padding: 8px 14px;
+      color: #fff;
+      font-family: 'Fredoka', sans-serif;
+      font-size: 0.95rem;
+      cursor: pointer;
+      box-shadow: 0 4px 0 #02684d;
+    }
+
+    .shop-btn:disabled {
+      background: #4a5568;
+      box-shadow: 0 4px 0 #2d3748;
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Верхняя панель ресурсов -->
+  <div id="top-ui">
+    <div class="res-bar">
+      <div class="res-pill">
+        <div class="res-icon icon-gift">🎁</div>
+        <div class="res-count" id="ui-gifts">0</div>
+      </div>
+      <div class="res-pill">
+        <div class="res-icon icon-coin">🪙</div>
+        <div class="res-count" id="ui-coins">35</div>
+      </div>
+      <div class="res-pill">
+        <div class="res-icon icon-gem">💎</div>
+        <div class="res-count" id="ui-gems">5</div>
+      </div>
+    </div>
+
+    <div class="top-actions">
+      <button class="icon-btn" id="btn-sound" title="Звук">🔊</button>
+      <button class="icon-btn" id="btn-shop-open" title="Улучшения Санты">⚙️</button>
+    </div>
+  </div>
+
+  <!-- Крупный аркадный таймер сверху -->
+  <div id="center-timer-wrap">
+    <div id="big-timer">03:00</div>
+    <div id="timer-sub">Бонус золотых оленей</div>
+  </div>
+
+  <!-- Боковые иконки слева как на референсе -->
+  <div id="left-sidebar">
+    <div class="side-badge" id="btn-factory-stats" title="Статистика фабрики">
+      <span class="emoji">🏭</span>
+      <span class="lbl" id="ui-factory-lvl">УР. 1</span>
+    </div>
+    <div class="side-badge" id="btn-turbo-boost" title="Турбо-режим x2">
+      <span class="emoji">⚡</span>
+      <span class="lbl" id="ui-boost-lbl">2X СКОР.</span>
+    </div>
+  </div>
+
+  <!-- 3D-метки над площадками -->
+  <div id="world-labels"></div>
+
+  <!-- Нижний индикатор вместимости рук Санты -->
+  <div id="carry-hud">
+    <span>🎒 В руках:</span>
+    <div class="carry-bar-bg">
+      <div class="carry-bar-fill" id="carry-fill"></div>
+    </div>
+    <span id="carry-text">0 / 6</span>
+  </div>
+
+  <!-- Плавающий стик управления на весь экран -->
+  <div id="joystick-base">
+    <div id="joystick-stick"></div>
+  </div>
+
+  <!-- Модальное окно улучшений персонажа -->
+  <div id="modal-overlay">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h2>🎅 Улучшения Санты</h2>
+        <button class="close-modal" id="close-modal">✕</button>
+      </div>
+      <div id="shop-items"></div>
+    </div>
+  </div>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.module.js"
+      }
+    }
+  </script>
+
+  <script type="module">
+    import * as THREE from 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.module.js';
+
+    // =========================================================================
+    // 1. АУДИО-ДВИЖОК (СИНТЕЗ УЮТНЫХ РОЖДЕСТВЕНСКИХ ЗВУКОВ БЕЗ ВНЕШНИХ ФАЙЛОВ)
+    // =========================================================================
+    let soundOn = true;
+    const AudioContext = window.AudioContext || window.webkitAudioContext;
+    const actx = new AudioContext();
+
+    function playSound(freq, type = 'sine', dur = 0.12, vol = 0.1, delay = 0) {
+      if (!soundOn) return;
+      if (actx.state === 'suspended') actx.resume();
+      const osc = actx.createOscillator();
+      const gain = actx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, actx.currentTime + delay);
+      gain.gain.setValueAtTime(vol, actx.currentTime + delay);
+      gain.gain.exponentialRampToValueAtTime(0.001, actx.currentTime + delay + dur);
+      osc.connect(gain);
+      gain.connect(actx.destination);
+      osc.start(actx.currentTime + delay);
+      osc.stop(actx.currentTime + delay + dur);
+    }
+
+    const sfx = {
+      coin: () => { playSound(1046.5, 'sine', 0.14, 0.11, 0); playSound(1318.5, 'sine', 0.22, 0.11, 0.06); },
+      pick: () => { playSound(587.3, 'triangle', 0.09, 0.09, 0); },
+      drop: () => { playSound(440, 'triangle', 0.1, 0.09, 0); playSound(659.2, 'triangle', 0.14, 0.09, 0.05); },
+      build: () => {
+        playSound(523.25, 'triangle', 0.15, 0.14, 0);
+        playSound(659.25, 'triangle', 0.15, 0.14, 0.08);
+        playSound(783.99, 'triangle', 0.15, 0.14, 0.16);
+        playSound(1046.5, 'triangle', 0.3, 0.16, 0.24);
+      },
+      tick: () => { playSound(880, 'sine', 0.04, 0.04, 0); }
+    };
+
+    document.getElementById('btn-sound').onclick = () => {
+      soundOn = !soundOn;
+      document.getElementById('btn-sound').textContent = soundOn ? '🔊' : '🔇';
+    };
+
+    // =========================================================================
+    // 2. СОСТОЯНИЕ ИГРЫ И ЭКОНОМИКА
+    // =========================================================================
+    const state = {
+      coins: 35,
+      gems: 5,
+      giftsInWarehouse: 0,
+      carriedGifts: [], // Массив 3D-подарков в руках у Санты
+      carryCapacity: 6,
+      moveSpeed: 7.2,
+      giftSellPrice: 5,
+      factoryLevel: 1,
+      turboTimer: 0,
+      eventTimer: 180, // 03:00 как на скриншоте
+      upgrades: {
+        speed: { name: 'Сапоги-скороходы', desc: 'Скорость бега Санты +20%', lvl: 1, max: 6, baseCost: 40 },
+        capacity: { name: 'Бездонный мешок', desc: 'Вместимость рук +3 подарка', lvl: 1, max: 8, baseCost: 35 },
+        value: { name: 'Золотая обёртка', desc: 'Цена продажи подарков +3 🪙', lvl: 1, max: 10, baseCost: 50 }
+      }
+    };
+
+    function formatNum(n) {
+      if (n < 1000) return Math.floor(n).toString();
+      if (n < 1000000) return (n / 1000).toFixed(1) + 'K';
+      return (n / 1000000).toFixed(2) + 'M';
+    }
+
+    function spawnFloatingText(worldPos, text, color = '#ffd166') {
+      const vec = worldPos.clone().project(camera);
+      const x = (vec.x * 0.5 + 0.5) * window.innerWidth;
+      const y = (-(vec.y * 0.5) + 0.5) * window.innerHeight;
+      const el = document.createElement('div');
+      el.className = 'pop-num';
+      el.textContent = text;
+      el.style.left = `${x}px`;
+      el.style.top = `${y}px`;
+      el.style.color = color;
+      document.body.appendChild(el);
+      setTimeout(() => el.remove(), 850);
+    }
+
+    // =========================================================================
+    // 3. НАСТРОЙКА THREE.JS СЦЕНЫ, КАМЕРЫ И УЮТНОГО ОСВЕЩЕНИЯ
+    // =========================================================================
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x162032);
+    scene.fog = new THREE.FogExp2(0x162032, 0.016);
+
+    const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 140);
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.15;
+    document.body.appendChild(renderer.domElement);
+
+    // Мягкий заполняющий свет + тёплые лампы цеха
+    const hemiLight = new THREE.HemisphereLight(0xd8e2dc, 0x2b2d42, 0.85);
+    scene.add(hemiLight);
+
+    const dirLight = new THREE.DirectionalLight(0xfff1d0, 1.1);
+    dirLight.position.set(14, 26, 18);
+    dirLight.castShadow = true;
+    dirLight.shadow.mapSize.set(2048, 2048);
+    dirLight.shadow.camera.near = 5;
+    dirLight.shadow.camera.far = 65;
+    const shadowBound = 22;
+    dirLight.shadow.camera.left = -shadowBound;
+    dirLight.shadow.camera.right = shadowBound;
+    dirLight.shadow.camera.top = shadowBound;
+    dirLight.shadow.camera.bottom = -shadowBound;
+    dirLight.shadow.bias = -0.0005;
+    scene.add(dirLight);
+
+    // Уютные тёплые светильники над зонами
+    function addWarmLamp(x, y, z, intensity = 1.2) {
+      const p = new THREE.PointLight(0xffb703, intensity, 18);
+      p.position.set(x, y, z);
+      scene.add(p);
+    }
+    addWarmLamp(-5, 6, -4, 1.4);
+    addWarmLamp(5, 6, 3, 1.2);
+    addWarmLamp(-4, 5, 6, 1.1);
+
+    // =========================================================================
+    // 4. ПРОЦЕДУРНЫЕ ТЕКСТУРЫ (ПЛИТКА ЦЕХА КАК НА СКРИНШОТЕ, ДЕРЕВО, КОВЁР)
+    // =========================================================================
+    function makeTileTexture() {
+      const c = document.createElement('canvas');
+      c.width = 256; c.height = 256;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#4a5768';
+      ctx.fillRect(0, 0, 256, 256);
+      // Лёгкая фактура плитки
+      ctx.fillStyle = '#526072';
+      ctx.fillRect(4, 4, 120, 120);
+      ctx.fillRect(132, 132, 120, 120);
+      ctx.fillStyle = '#434f5e';
+      ctx.fillRect(132, 4, 120, 120);
+      ctx.fillRect(4, 132, 120, 120);
+      // Швы между плитками
+      ctx.strokeStyle = '#2b3340';
+      ctx.lineWidth = 4;
+      ctx.strokeRect(0, 0, 128, 128);
+      ctx.strokeRect(128, 0, 128, 128);
+      ctx.strokeRect(0, 128, 128, 128);
+      ctx.strokeRect(128, 128, 128, 128);
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(11, 11);
+      return tex;
+    }
+
+    function makeSignTexture(topText, bigNum, bgColor = '#3d4856') {
+      const c = document.createElement('canvas');
+      c.width = 256; c.height = 256;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = bgColor;
+      ctx.fillRect(0, 0, 256, 256);
+      ctx.strokeStyle = '#ffd166';
+      ctx.lineWidth = 10;
+      ctx.strokeRect(8, 8, 240, 240);
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 38px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(topText, 128, 95);
+
+      ctx.font = '900 105px sans-serif';
+      ctx.fillStyle = '#ffd166';
+      ctx.fillText(bigNum, 128, 205);
+      return new THREE.CanvasTexture(c);
+    }
+
+    // =========================================================================
+    // 5. ДЕТАЛИЗИРОВАННОЕ ОКРУЖЕНИЕ МАСТЕРСКОЙ (КАК НА СКРИНШОТЕ)
+    // =========================================================================
+    const world = new THREE.Group();
+    scene.add(world);
+
+    // Плиточный пол цеха
+    const floorMesh = new THREE.Mesh(
+      new THREE.BoxGeometry(26, 0.6, 26),
+      new THREE.MeshStandardMaterial({ map: makeTileTexture(), roughness: 0.72, metalness: 0.08 })
+    );
+    floorMesh.position.y = -0.3;
+    floorMesh.receiveShadow = true;
+    world.add(floorMesh);
+
+    // Задняя и левая стены мастерской с трубами, дверьми и вывесками
+    const wallMat = new THREE.MeshStandardMaterial({ color: 0x354254, roughness: 0.85 });
+    const trimMat = new THREE.MeshStandardMaterial({ color: 0x22332b, roughness: 0.7 }); // Тёмно-зелёный бордюр как на фото
+
+    const backWall = new THREE.Mesh(new THREE.BoxGeometry(26, 6.5, 0.8), wallMat);
+    backWall.position.set(0, 3.25, -13);
+    backWall.receiveShadow = true;
+    world.add(backWall);
+
+    const backTrim = new THREE.Mesh(new THREE.BoxGeometry(26, 2.2, 0.9), trimMat);
+    backTrim.position.set(0, 1.1, -12.95);
+    world.add(backTrim);
+
+    const leftWall = new THREE.Mesh(new THREE.BoxGeometry(0.8, 6.5, 26), wallMat);
+    leftWall.position.set(-13, 3.25, 0);
+    leftWall.receiveShadow = true;
+    world.add(leftWall);
+
+    const leftTrim = new THREE.Mesh(new THREE.BoxGeometry(0.9, 2.2, 26), trimMat);
+    leftTrim.position.set(-12.95, 1.1, 0);
+    world.add(leftTrim);
+
+    // Двойные металлические ворота на задней стене + вывеска "SANTA SHOP"
+    const gateMat = new THREE.MeshStandardMaterial({ color: 0x5c677d, metalness: 0.4, roughness: 0.5 });
+    const gate = new THREE.Mesh(new THREE.BoxGeometry(5.2, 4.4, 0.95), gateMat);
+    gate.position.set(-1.5, 2.2, -12.9);
+    world.add(gate);
+
+    // Вывеска с лампочками над лавкой
+    const shopSignBoard = new THREE.Mesh(
+      new THREE.BoxGeometry(3.6, 1.1, 0.3),
+      new THREE.MeshStandardMaterial({ map: makeSignTexture('SANTA', 'SHOP', '#1d3557') })
+    );
+    shopSignBoard.position.set(-5.8, 4.2, -12.4);
+    world.add(shopSignBoard);
+
+    // Тёплый праздничный ковёр в центре цеха (красная дорожка как на фото)
+    const redCarpet = new THREE.Mesh(
+      new THREE.BoxGeometry(10.5, 0.04, 1.5),
+      new THREE.MeshStandardMaterial({ color: 0x801b29, roughness: 0.9 })
+    );
+    redCarpet.position.set(2.5, 0.02, 4.2);
+    redCarpet.receiveShadow = true;
+    world.add(redCarpet);
+
+    // Декоративные трубы на стене слева
+    const pipeMat = new THREE.MeshStandardMaterial({ color: 0x6c757d, metalness: 0.5, roughness: 0.4 });
+    [-4, -2].forEach((pz, i) => {
+      const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 3.5, 12), pipeMat);
+      pipe.rotation.z = Math.PI / 2;
+      pipe.position.set(-11.8, 3.4 - i * 0.8, pz);
+      pipe.castShadow = true;
+      world.add(pipe);
+    });
+
+    // Стопки картонных коробок по углам (как на скриншоте)
+    const boxMat = new THREE.MeshStandardMaterial({ color: 0xb08968, roughness: 0.85 });
+    const tapeMat = new THREE.MeshStandardMaterial({ color: 0xd4a373, roughness: 0.6 });
+    function addCardboardStack(x, z, count) {
+      for (let i = 0; i < count; i++) {
+        const sz = 1.15 - i * 0.12;
+        const b = new THREE.Mesh(new THREE.BoxGeometry(sz, sz * 0.85, sz), boxMat);
+        b.position.set(x + (Math.random() - 0.5) * 0.2, (sz * 0.85) / 2 + i * 0.85, z + (Math.random() - 0.5) * 0.2);
+        b.rotation.y = (Math.random() - 0.5) * 0.5;
+        b.castShadow = true;
+        b.receiveShadow = true;
+        world.add(b);
+      }
+    }
+    addCardboardStack(-11.2, 8.8, 3);
+    addCardboardStack(-11.5, 7.2, 2);
+    addCardboardStack(-8.2, -9.2, 3);
+    addCardboardStack(10.8, -10.5, 2);
+
+    // Уютная наряженная ёлка с подарками у задней стены
+    const treeGroup = new THREE.Group();
+    treeGroup.position.set(9.8, 0, -9.8);
+    world.add(treeGroup);
+
+    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.45, 1.2, 10), new THREE.MeshStandardMaterial({ color: 0x582f0e }));
+    trunk.position.y = 0.6;
+    treeGroup.add(trunk);
+
+    const pineMat = new THREE.MeshStandardMaterial({ color: 0x2d6a4f, roughness: 0.8 });
+    [2.3, 1.8, 1.3].forEach((r, i) => {
+      const cone = new THREE.Mesh(new THREE.ConeGeometry(r, 2.1, 14), pineMat);
+      cone.position.y = 1.6 + i * 1.15;
+      cone.castShadow = true;
+      treeGroup.add(cone);
+    });
+
+    const treeStar = new THREE.Mesh(new THREE.OctahedronGeometry(0.45), new THREE.MeshBasicMaterial({ color: 0xffd166 }));
+    treeStar.position.y = 5.0;
+    treeGroup.add(treeStar);
+
+    // Золотая статуя Оленя-Талисмана (как золотая статуя в центре на фото!)
+    const statueGroup = new THREE.Group();
+    statueGroup.position.set(-4.5, 0, -7.8);
+    world.add(statueGroup);
+
+    const goldMat = new THREE.MeshStandardMaterial({ color: 0xffb703, metalness: 0.85, roughness: 0.2 });
+    const pedestal = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.6, 2.0), new THREE.MeshStandardMaterial({ color: 0xc97b18 }));
+    pedestal.position.y = 0.3;
+    pedestal.castShadow = true;
+    statueGroup.add(pedestal);
+
+    const goldDeerBody = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.55, 1.5, 12), goldMat);
+    goldDeerBody.position.y = 1.35;
+    goldDeerBody.castShadow = true;
+    statueGroup.add(goldDeerBody);
+
+    const goldDeerHead = new THREE.Mesh(new THREE.SphereGeometry(0.52, 12, 12), goldMat);
+    goldDeerHead.position.y = 2.35;
+    statueGroup.add(goldDeerHead);
+
+    // =========================================================================
+    // 6. ГЛАВНЫЙ ГЕРОЙ — 3D САНТА-КЛАУС (ХОДИТ ПО ЦЕХУ И НОСИТ СТОПКУ ПОДАРКОВ)
+    // =========================================================================
+    const playerGroup = new THREE.Group();
+    playerGroup.position.set(-1.5, 0, 5.5);
+    world.add(playerGroup);
+
+    // Тень/кольцо под ногами игрока
+    const playerRing = new THREE.Mesh(
+      new THREE.RingGeometry(0.55, 0.72, 24),
+      new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide, transparent: true, opacity: 0.75 })
+    );
+    playerRing.rotation.x = -Math.PI / 2;
+    playerRing.position.y = 0.03;
+    playerGroup.add(playerRing);
+
+    const santaBodyGroup = new THREE.Group();
+    playerGroup.add(santaBodyGroup);
+
+    // Шуба Санты
+    const coatMesh = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.42, 0.55, 1.15, 14),
+      new THREE.MeshStandardMaterial({ color: 0xd62828, roughness: 0.6 })
+    );
+    coatMesh.position.y = 0.68;
+    coatMesh.castShadow = true;
+    santaBodyGroup.add(coatMesh);
+
+    // Ремень с золотой пряжкой
+    const beltMesh = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.49, 0.51, 0.16, 14),
+      new THREE.MeshStandardMaterial({ color: 0x1b263b })
+    );
+    beltMesh.position.y = 0.58;
+    santaBodyGroup.add(beltMesh);
+
+    // Голова и борода
+    const headMesh = new THREE.Mesh(
+      new THREE.SphereGeometry(0.38, 14, 14),
+      new THREE.MeshStandardMaterial({ color: 0xffcdb2 })
+    );
+    headMesh.position.y = 1.48;
+    headMesh.castShadow = true;
+    santaBodyGroup.add(headMesh);
+
+    const beardMesh = new THREE.Mesh(
+      new THREE.SphereGeometry(0.34, 12, 12),
+      new THREE.MeshStandardMaterial({ color: 0xffffff })
+    );
+    beardMesh.position.set(0, 1.32, 0.16);
+    santaBodyGroup.add(beardMesh);
+
+    // Колпак с помпоном
+    const hatCone = new THREE.Mesh(
+      new THREE.ConeGeometry(0.38, 0.75, 12),
+      new THREE.MeshStandardMaterial({ color: 0xd62828 })
+    );
+    hatCone.position.set(0, 1.95, -0.05);
+    hatCone.rotation.x = -0.2;
+    santaBodyGroup.add(hatCone);
+
+    const pompom = new THREE.Mesh(new THREE.SphereGeometry(0.12), new THREE.MeshStandardMaterial({ color: 0xffffff }));
+    pompom.position.set(0, 2.3, -0.18);
+    santaBodyGroup.add(pompom);
+
+    // Точка крепления стопки подарков перед животом Санты
+    const carryAnchor = new THREE.Group();
+    carryAnchor.position.set(0, 0.75, 0.62);
+    santaBodyGroup.add(carryAnchor);
+
+    // =========================================================================
+    // 7. ИГРОВЫЕ ЗОНЫ, КОНВЕЙЕРЫ, СТАНКИ И ПЛОЩАДКИ ПОСТРОЙКИ (PADS)
+    // =========================================================================
+    const giftColors = [0xff4d6d, 0xffb703, 0x06d6a0, 0x4cc9f0, 0xb5179e];
+    const unitGiftGeo = new THREE.BoxGeometry(0.52, 0.36, 0.52);
+
+    function createGiftMesh(colorIdx = null) {
+      const col = colorIdx !== null ? giftColors[colorIdx % giftColors.length] : giftColors[Math.floor(Math.random() * giftColors.length)];
+      const m = new THREE.Mesh(unitGiftGeo, new THREE.MeshStandardMaterial({ color: col, roughness: 0.4 }));
+      m.castShadow = true;
+      // Золотая ленточка сверху
+      const ribbon = new THREE.Mesh(
+        new THREE.BoxGeometry(0.54, 0.38, 0.12),
+        new THREE.MeshStandardMaterial({ color: 0xffd166 })
+      );
+      m.add(ribbon);
+      return m;
+    }
+
+    // --- ЗОНА A: КОНВЕЙЕР УПАКОВКИ СЛЕВА (КАК НА СКРИНШОТЕ) ---
+    const mainConveyor = new THREE.Group();
+    mainConveyor.position.set(-8.8, 0, 1.5);
+    world.add(mainConveyor);
+
+    // Корпус конвейера
+    const convBody = new THREE.Mesh(
+      new THREE.BoxGeometry(2.4, 0.95, 7.2),
+      new THREE.MeshStandardMaterial({ color: 0x3d5a80, roughness: 0.5 })
+    );
+    convBody.position.y = 0.47;
+    convBody.castShadow = true;
+    convBody.receiveShadow = true;
+    mainConveyor.add(convBody);
+
+    // Лента конвейера
+    const beltSegments = [];
+    for (let z = -3.2; z <= 3.2; z += 0.65) {
+      const seg = new THREE.Mesh(
+        new THREE.BoxGeometry(1.8, 0.1, 0.45),
+        new THREE.MeshStandardMaterial({ color: 0x1d263b })
+      );
+      seg.position.set(0, 0.98, z);
+      mainConveyor.add(seg);
+      beltSegments.push(seg);
+    }
+
+    // Табличка "LEVEL 1" на конвейере (как на фото слева!)
+    const convSignMat = new THREE.MeshStandardMaterial({ map: makeSignTexture('LEVEL', '1', '#3d4856') });
+    const convSignMesh = new THREE.Mesh(new THREE.BoxGeometry(1.8, 1.8, 0.25), convSignMat);
+    convSignMesh.position.set(0, 2.3, 2.2);
+    convSignMesh.rotation.y = 0.35;
+    mainConveyor.add(convSignMesh);
+
+    // Лоток выдачи готовых подарков (отсюда Санта забирает коробки)
+    const pickupZonePos = new THREE.Vector3(-6.2, 0, 3.8);
+    const pickupTray = new THREE.Mesh(
+      new THREE.BoxGeometry(2.4, 0.35, 2.4),
+      new THREE.MeshStandardMaterial({ color: 0x2b3340 })
+    );
+    pickupTray.position.copy(pickupZonePos).setY(0.17);
+    pickupTray.receiveShadow = true;
+    world.add(pickupTray);
+
+    const trayFrame = new THREE.Mesh(
+      new THREE.RingGeometry(1.15, 1.32, 4),
+      new THREE.MeshBasicMaterial({ color: 0x06d6a0, side: THREE.DoubleSide })
+    );
+    trayFrame.rotation.x = -Math.PI / 2;
+    trayFrame.rotation.z = Math.PI / 4;
+    trayFrame.position.copy(pickupZonePos).setY(0.36);
+    world.add(trayFrame);
+
+    const trayGifts = []; // Подарки, лежащие на лотке выдачи
+    const maxTrayGifts = 16;
+
+    function addGiftToTray() {
+      if (trayGifts.length >= maxTrayGifts) return;
+      const idx = trayGifts.length;
+      const g = createGiftMesh(idx);
+      const col = idx % 2;
+      const row = Math.floor((idx % 4) / 2);
+      const layer = Math.floor(idx / 4);
+      g.position.set(
+        pickupZonePos.x - 0.4 + col * 0.8,
+        0.53 + layer * 0.37,
+        pickupZonePos.z - 0.4 + row * 0.8
+      );
+      world.add(g);
+      trayGifts.push(g);
+    }
+
+    // --- ЗОНА B: ПРИЛАВКИ-ВИТРИНЫ СПРАВА (КАК НА ФОТО СПРАВА) ---
+    const counters = [
+      {
+        id: 'counter1',
+        name: 'Витрина Игрушек #1',
+        pos: new THREE.Vector3(6.2, 0, 1.5),
+        unlocked: true,
+        level: 1,
+        gifts: [],
+        maxCap: 12,
+        coinPool: 0,
+        coinMeshes: []
+      },
+      {
+        id: 'counter2',
+        name: 'Витрина Чудес #2',
+        pos: new THREE.Vector3(6.2, 0, 6.2),
+        unlocked: false,
+        level: 0,
+        gifts: [],
+        maxCap: 16,
+        coinPool: 0,
+        coinMeshes: []
+      }
+    ];
+
+    counters.forEach((cnt, idx) => {
+      const grp = new THREE.Group();
+      grp.position.copy(cnt.pos);
+      cnt.group = grp;
+      grp.visible = cnt.unlocked;
+      world.add(grp);
+
+      // Основание витрины
+      const base = new THREE.Mesh(
+        new THREE.BoxGeometry(3.2, 1.0, 2.2),
+        new THREE.MeshStandardMaterial({ color: 0x4a5768, roughness: 0.5 })
+      );
+      base.position.y = 0.5;
+      base.castShadow = true;
+      base.receiveShadow = true;
+      grp.add(base);
+
+      // Стеклянный колпак-витрина
+      const glassBox = new THREE.Mesh(
+        new THREE.BoxGeometry(2.9, 0.75, 1.9),
+        new THREE.MeshStandardMaterial({ color: 0x90e0ef, transparent: true, opacity: 0.28, roughness: 0.1 })
+      );
+      glassBox.position.y = 1.35;
+      grp.add(glassBox);
+
+      // Зона выгрузки подарков (слева от прилавка)
+      const dropRing = new THREE.Mesh(
+        new THREE.RingGeometry(0.95, 1.12, 4),
+        new THREE.MeshBasicMaterial({ color: 0xffd166, side: THREE.DoubleSide })
+      );
+      dropRing.rotation.x = -Math.PI / 2;
+      dropRing.rotation.z = Math.PI / 4;
+      dropRing.position.set(-2.4, 0.04, 0);
+      grp.add(dropRing);
+
+      // Зона сбора монет (справа/снизу от прилавка)
+      const coinRing = new THREE.Mesh(
+        new THREE.RingGeometry(0.85, 1.0, 24),
+        new THREE.MeshBasicMaterial({ color: 0xffb703, side: THREE.DoubleSide })
+      );
+      coinRing.rotation.x = -Math.PI / 2;
+      coinRing.position.set(0, 0.04, 1.85);
+      grp.add(coinRing);
+    });
+
+    // --- ЗОНА C: ЭЛЬФЫ-РАБОЧИЕ ЗА СТАНКАМИ (КАК ДВА РАБОТНИКА В ЦЕНТРЕ НА ФОТО) ---
+    const workers = [];
+    function spawnWorkerStation(x, z, title) {
+      const grp = new THREE.Group();
+      grp.position.set(x, 0, z);
+      world.add(grp);
+
+      const desk = new THREE.Mesh(
+        new THREE.BoxGeometry(2.0, 0.85, 1.4),
+        new THREE.MeshStandardMaterial({ color: 0x2b3340 })
+      );
+      desk.position.y = 0.42;
+      desk.castShadow = true;
+      grp.add(desk);
+
+      // Эльф в зелёном колпаке
+      const elfBody = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.32, 0.4, 0.9, 12),
+        new THREE.MeshStandardMaterial({ color: 0x2a9d8f })
+      );
+      elfBody.position.set(0, 0.85, -0.2);
+      grp.add(elfBody);
+
+      const elfHead = new THREE.Mesh(
+        new THREE.SphereGeometry(0.32, 12, 12),
+        new THREE.MeshStandardMaterial({ color: 0xffcdb2 })
+      );
+      elfHead.position.set(0, 1.45, -0.2);
+      grp.add(elfHead);
+
+      const elfHat = new THREE.Mesh(
+        new THREE.ConeGeometry(0.32, 0.65, 10),
+        new THREE.MeshStandardMaterial({ color: 0x06d6a0 })
+      );
+      elfHat.position.set(0, 1.92, -0.2);
+      grp.add(elfHat);
+
+      workers.push({ grp, elfHead, timer: 0 });
+    }
+
+    // Спавним первого эльфа сразу, второго можно купить на площадке
+    spawnWorkerStation(-2.2, -1.2, 'Эльф #1');
+
+    // =========================================================================
+    // 8. ПЛОЩАДКИ ПОКУПКИ И УЛУЧШЕНИЙ НА ПОЛУ (WHITE CORNER PADS КАК НА ФОТО)
+    // =========================================================================
+    const labelsContainer = document.getElementById('world-labels');
+    const pads = [];
+
+    function createFloorPad(config) {
+      const grp = new THREE.Group();
+      grp.position.copy(config.pos);
+      world.add(grp);
+
+      // Тёмный квадрат с белыми уголками как на скриншоте
+      const inner = new THREE.Mesh(
+        new THREE.PlaneGeometry(2.1, 2.1),
+        new THREE.MeshBasicMaterial({ color: 0x111622, transparent: true, opacity: 0.65 })
+      );
+      inner.rotation.x = -Math.PI / 2;
+      inner.position.y = 0.02;
+      grp.add(inner);
+
+      const border = new THREE.Mesh(
+        new THREE.RingGeometry(1.25, 1.45, 4),
+        new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide })
+      );
+      border.rotation.x = -Math.PI / 2;
+      border.rotation.z = Math.PI / 4;
+      border.position.y = 0.03;
+      grp.add(border);
+
+      // Полоска прогресса заполнения при наступании
+      const fillMesh = new THREE.Mesh(
+        new THREE.PlaneGeometry(2.0, 2.0),
+        new THREE.MeshBasicMaterial({ color: 0x06d6a0, transparent: true, opacity: 0.55 })
+      );
+      fillMesh.rotation.x = -Math.PI / 2;
+      fillMesh.position.y = 0.025;
+      fillMesh.scale.set(0.01, 0.01, 1);
+      grp.add(fillMesh);
+
+      // HTML-табличка над площадкой
+      const tag = document.createElement('div');
+      tag.className = 'pad-tag';
+      labelsContainer.appendChild(tag);
+
+      const padObj = {
+        ...config,
+        grp,
+        border,
+        fillMesh,
+        tag,
+        progress: 0,
+        active: true
+      };
+      pads.push(padObj);
+      updatePadLabel(padObj);
+      return padObj;
+    }
+
+    function updatePadLabel(pad) {
+      if (!pad.active) {
+        pad.grp.visible = false;
+        pad.tag.style.display = 'none';
+        return;
+      }
+      pad.grp.visible = true;
+      pad.tag.style.display = 'flex';
+      const canAfford = state.coins >= pad.cost;
+      pad.tag.classList.toggle('ready', canAfford);
+      pad.border.material.color.setHex(canAfford ? 0x06d6a0 : 0xffffff);
+      pad.tag.innerHTML = `
+        <div class="pad-tag-title">${pad.title}</div>
+        <div class="pad-tag-cost">🪙 ${formatNum(pad.cost)}</div>
+      `;
+    }
+
+    // Создаём 4 ключевые площадки на полу цеха
+    createFloorPad({
+      id: 'upgrade_conveyor',
+      title: 'Улучшить конвейер',
+      pos: new THREE.Vector3(-5.8, 0, 1.2),
+      cost: 25,
+      level: 1,
+      onComplete(pad) {
+        pad.level++;
+        state.factoryLevel++;
+        pad.cost = Math.floor(pad.cost * 1.65);
+        convSignMat.map = makeSignTexture('LEVEL', String(pad.level), '#3d4856');
+        convSignMat.needsUpdate = true;
+        document.getElementById('ui-factory-lvl').textContent = `УР. ${state.factoryLevel}`;
+        sfx.build();
+        spawnFloatingText(pad.pos, `КОНВЕЙЕР УР. ${pad.level}!`, '#06d6a0');
+        updatePadLabel(pad);
+      }
+    });
+
+    createFloorPad({
+      id: 'hire_elf_2',
+      title: 'Нанять Эльфа #2',
+      pos: new THREE.Vector3(1.2, 0, -1.2),
+      cost: 45,
+      onComplete(pad) {
+        spawnWorkerStation(1.2, -1.2, 'Эльф #2');
+        pad.active = false;
+        sfx.build();
+        spawnFloatingText(pad.pos, 'НОВЫЙ ПОМОЩНИК!', '#06d6a0');
+        updatePadLabel(pad);
+      }
+    });
+
+    createFloorPad({
+      id: 'unlock_counter_2',
+      title: 'Открыть Витрину #2',
+      pos: new THREE.Vector3(4.2, 0, 6.2),
+      cost: 80,
+      onComplete(pad) {
+        counters[1].unlocked = true;
+        counters[1].level = 1;
+        counters[1].group.visible = true;
+        pad.active = false;
+        sfx.build();
+        spawnFloatingText(pad.pos, 'ВИТРИНА ОТКРЫТА!', '#06d6a0');
+        updatePadLabel(pad);
+      }
+    });
+
+    createFloorPad({
+      id: 'upgrade_statue',
+      title: 'Золотой Олень (x1.5 🪙)',
+      pos: new THREE.Vector3(-4.5, 0, -5.2),
+      cost: 150,
+      level: 1,
+      onComplete(pad) {
+        pad.level++;
+        state.giftSellPrice = Math.ceil(state.giftSellPrice * 1.5);
+        pad.cost = Math.floor(pad.cost * 2.2);
+        statueGroup.scale.multiplyScalar(1.08);
+        sfx.build();
+        spawnFloatingText(pad.pos, `ЦЕНА ПОДАРКОВ x1.5!`, '#ffd166');
+        updatePadLabel(pad);
+      }
+    });
+
+    // =========================================================================
+    // 9. ПОКУПАТЕЛИ-ГНОМЫ, ПОДХОДЯЩИЕ К ВИТРИНАМ ЗА ПОДАРКАМИ
+    // =========================================================================
+    const shoppers = [];
+    const shopperGeo = new THREE.CylinderGeometry(0.32, 0.42, 1.0, 10);
+
+    function spawnShopper(targetCounter) {
+      const grp = new THREE.Group();
+      grp.position.set(11.5, 0, targetCounter.pos.z + (Math.random() - 0.5) * 1.5);
+      const col = [0x4cc9f0, 0xf72585, 0xffbe0b, 0x8338ec][Math.floor(Math.random() * 4)];
+      const body = new THREE.Mesh(shopperGeo, new THREE.MeshStandardMaterial({ color: col }));
+      body.position.y = 0.5;
+      body.castShadow = true;
+      grp.add(body);
+
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.32, 10, 10), new THREE.MeshStandardMaterial({ color: 0xffcdb2 }));
+      head.position.y = 1.18;
+      grp.add(head);
+
+      world.add(grp);
+      shoppers.push({
+        grp,
+        counter: targetCounter,
+        state: 'entering', // entering -> buying -> leaving
+        waitTimer: 0
+      });
+    }
+
+    // =========================================================================
+    // 10. УПРАВЛЕНИЕ ПЛАВАЮЩИМ ДЖОЙСТИКОМ НА ВСЁМ ЭКРАНЕ + КЛАВИАТУРА WASD
+    // =========================================================================
+    const joyBase = document.getElementById('joystick-base');
+    const joyStick = document.getElementById('joystick-stick');
+    let joyTouchId = null;
+    let joyOrigin = { x: 0, y: 0 };
+    let moveInput = { x: 0, y: 0 };
+    const maxJoyRadius = 46;
+
+    function startJoy(x, y, id) {
+      joyTouchId = id;
+      joyOrigin = { x, y };
+      joyBase.style.left = `${x}px`;
+      joyBase.style.top = `${y}px`;
+      joyBase.style.display = 'block';
+      joyStick.style.transform = 'translate(-50%, -50%)';
+      moveInput = { x: 0, y: 0 };
+    }
+
+    function moveJoy(x, y) {
+      const dx = x - joyOrigin.x;
+      const dy = y - joyOrigin.y;
+      const dist = Math.hypot(dx, dy);
+      const clamped = Math.min(dist, maxJoyRadius);
+      const angle = Math.atan2(dy, dx);
+      const stickX = Math.cos(angle) * clamped;
+      const stickY = Math.sin(angle) * clamped;
+      joyStick.style.transform = `translate(calc(-50% + ${stickX}px), calc(-50% + ${stickY}px))`;
+
+      if (dist > 6) {
+        moveInput.x = (stickX / maxJoyRadius);
+        moveInput.y = (stickY / maxJoyRadius);
+      } else {
+        moveInput = { x: 0, y: 0 };
+      }
+    }
+
+    function endJoy() {
+      joyTouchId = null;
+      joyBase.style.display = 'none';
+      moveInput = { x: 0, y: 0 };
+    }
+
+    // Поддержка и мыши (для ПК), и сенсора (для телефона) по всей площади экрана
+    renderer.domElement.addEventListener('pointerdown', (e) => {
+      if (joyTouchId === null) {
+        startJoy(e.clientX, e.clientY, e.pointerId);
+      }
+    });
+
+    window.addEventListener('pointermove', (e) => {
+      if (e.pointerId === joyTouchId) {
+        moveJoy(e.clientX, e.clientY);
+      }
+    });
+
+    window.addEventListener('pointerup', (e) => {
+      if (e.pointerId === joyTouchId) {
+        endJoy();
+      }
+    });
+
+    // Поддержка клавиш WASD / Стрелок на ПК
+    const keysPressed = {};
+    window.addEventListener('keydown', (e) => { keysPressed[e.code] = true; });
+    window.addEventListener('keyup', (e) => { keysPressed[e.code] = false; });
+
+    function getCombinedMovement() {
+      let kx = 0, ky = 0;
+      if (keysPressed['KeyW'] || keysPressed['ArrowUp']) ky -= 1;
+      if (keysPressed['KeyS'] || keysPressed['ArrowDown']) ky += 1;
+      if (keysPressed['KeyA'] || keysPressed['ArrowLeft']) kx -= 1;
+      if (keysPressed['KeyD'] || keysPressed['ArrowRight']) kx += 1;
+      if (kx !== 0 || ky !== 0) {
+        const len = Math.hypot(kx, ky);
+        return { x: kx / len, y: ky / len };
+      }
+      return moveInput;
+    }
+
+    // =========================================================================
+    // 11. МОДАЛЬНОЕ ОКНО МАГАЗИНА УЛУЧШЕНИЙ САНТЫ И ТУРБО-КНОПКА
+    // =========================================================================
+    const modal = document.getElementById('modal-overlay');
+    const shopItemsEl = document.getElementById('shop-items');
+
+    function renderShop() {
+      shopItemsEl.innerHTML = '';
+      Object.entries(state.upgrades).forEach(([key, upg]) => {
+        const cost = Math.floor(upg.baseCost * Math.pow(1.6, upg.lvl - 1));
+        const isMax = upg.lvl >= upg.max;
+        const row = document.createElement('div');
+        row.className = 'shop-row';
+        row.innerHTML = `
+          <div>
+            <div style="font-weight:900; font-size:1rem;">${upg.name} <span style="color:#ffd166;">(Ур.${upg.lvl})</span></div>
+            <div style="font-size:0.8rem; color:#a8dadc;">${upg.desc}</div>
+          </div>
+          <button class="shop-btn" id="buy-upg-${key}" ${isMax || state.coins < cost ? 'disabled' : ''}>
+            ${isMax ? 'МАКС' : '🪙 ' + cost}
+          </button>
+        `;
+        shopItemsEl.appendChild(row);
+
+        if (!isMax) {
+          document.getElementById(`buy-upg-${key}`).onclick = () => {
+            if (state.coins >= cost) {
+              state.coins -= cost;
+              upg.lvl++;
+              if (key === 'speed') state.moveSpeed += 1.3;
+              if (key === 'capacity') state.carryCapacity += 3;
+              if (key === 'value') state.giftSellPrice += 3;
+              sfx.build();
+              updateHUD();
+              renderShop();
+            }
+          };
+        }
+      });
+    }
+
+    document.getElementById('btn-shop-open').onclick = () => {
+      renderShop();
+      modal.style.display = 'flex';
+    };
+    document.getElementById('close-modal').onclick = () => { modal.style.display = 'none'; };
+
+    document.getElementById('btn-turbo-boost').onclick = () => {
+      if (state.turboTimer > 0) return;
+      if (state.gems >= 1) {
+        state.gems -= 1;
+        state.turboTimer = 30;
+        document.getElementById('btn-turbo-boost').classList.add('boost-active');
+        sfx.build();
+        spawnFloatingText(playerGroup.position, 'ТУРБО x2 НА 30 СЕК!', '#06d6a0');
+        updateHUD();
+      } else {
+        spawnFloatingText(playerGroup.position, 'Нужен 1 💎!', '#ff4d6d');
+      }
+    };
+
+    function updateHUD() {
+      document.getElementById('ui-coins').textContent = formatNum(state.coins);
+      document.getElementById('ui-gems').textContent = formatNum(state.gems);
+      document.getElementById('ui-gifts').textContent = formatNum(trayGifts.length + state.carriedGifts.length);
+
+      const cur = state.carriedGifts.length;
+      const cap = state.carryCapacity;
+      document.getElementById('carry-text').textContent = `${cur} / ${cap}`;
+      document.getElementById('carry-fill').style.width = `${(cur / cap) * 100}%`;
+
+      pads.forEach(updatePadLabel);
+    }
+
+    // =========================================================================
+    // 12. СНЕЖИНКИ НА ЗАДНЕМ ПЛАНЕ
+    // =========================================================================
+    const snowGeo = new THREE.BufferGeometry();
+    const snowCount = 260;
+    const snowArr = new Float32Array(snowCount * 3);
+    for (let i = 0; i < snowCount; i++) {
+      snowArr[i * 3] = (Math.random() - 0.5) * 36;
+      snowArr[i * 3 + 1] = Math.random() * 18;
+      snowArr[i * 3 + 2] = (Math.random() - 0.5) * 36;
+    }
+    snowGeo.setAttribute('position', new THREE.BufferAttribute(snowArr, 3));
+    const snowPoints = new THREE.Points(
+      snowGeo,
+      new THREE.PointsMaterial({ color: 0xffffff, size: 0.18, transparent: true, opacity: 0.75 })
+    );
+    scene.add(snowPoints);
+
+    // =========================================================================
+    // 13. ГЛАВНЫЙ ИГРОВОЙ ЦИКЛ (ФИЗИКА, ЛОГИКА СТАНКОВ, КАМЕРА И РЕНДЕР)
+    // =========================================================================
+    const clock = new THREE.Clock();
+    let prodTimer = 0;
+    let shopperSpawnTimer = 0;
+    let secondAccum = 0;
+
+    // Предзаполним лоток 4 стартовыми подарками, чтобы сразу было чем заняться
+    for (let i = 0; i < 4; i++) addGiftToTray();
+    updateHUD();
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), 0.1);
+      const elapsed = clock.getElapsedTime();
+      const speedMult = state.turboTimer > 0 ? 2.0 : 1.0;
+
+      // 1. Таймеры (Турбо-режим и верхний аркадный таймер)
+      if (state.turboTimer > 0) {
+        state.turboTimer -= dt;
+        document.getElementById('ui-boost-lbl').textContent = `${Math.ceil(state.turboTimer)}с`;
+        if (state.turboTimer <= 0) {
+          state.turboTimer = 0;
+          document.getElementById('btn-turbo-boost').classList.remove('boost-active');
+          document.getElementById('ui-boost-lbl').textContent = '2X СКОР.';
+        }
+      }
+
+      secondAccum += dt;
+      if (secondAccum >= 1.0) {
+        secondAccum -= 1.0;
+        state.eventTimer--;
+        if (state.eventTimer <= 0) {
+          state.eventTimer = 180;
+          state.gems += 2;
+          sfx.coin();
+          spawnFloatingText(playerGroup.position, '+2 💎 БОНУС!', '#06d6a0');
+          updateHUD();
+        }
+        const mins = String(Math.floor(state.eventTimer / 60)).padStart(2, '0');
+        const secs = String(state.eventTimer % 60).padStart(2, '0');
+        document.getElementById('big-timer').textContent = `${mins}:${secs}`;
+      }
+
+      // 2. Движение Санты и анимация шагов
+      const inp = getCombinedMovement();
+      const isMoving = Math.hypot(inp.x, inp.y) > 0.05;
+      if (isMoving) {
+        const spd = state.moveSpeed * (state.turboTimer > 0 ? 1.35 : 1.0);
+        playerGroup.position.x = THREE.MathUtils.clamp(playerGroup.position.x + inp.x * spd * dt, -11.5, 11.5);
+        playerGroup.position.z = THREE.MathUtils.clamp(playerGroup.position.z + inp.y * spd * dt, -11.5, 11.5);
+
+        const targetAngle = Math.atan2(inp.x, inp.y);
+        playerGroup.rotation.y = targetAngle;
+
+        // Весёлое покачивание при беге
+        santaBodyGroup.position.y = Math.abs(Math.sin(elapsed * 14)) * 0.14;
+        santaBodyGroup.rotation.z = Math.sin(elapsed * 14) * 0.08;
+      } else {
+        santaBodyGroup.position.y = THREE.MathUtils.lerp(santaBodyGroup.position.y, 0, dt * 10);
+        santaBodyGroup.rotation.z = THREE.MathUtils.lerp(santaBodyGroup.rotation.z, 0, dt * 10);
+      }
+
+      // 3. Камера следит за Сантой под изометрическим углом (как в Ice Scream Tycoon)
+      const camOffset = new THREE.Vector3(0, 14.5, 13.5);
+      const desiredCamPos = playerGroup.position.clone().add(camOffset);
+      camera.position.lerp(desiredCamPos, dt * 6);
+      camera.lookAt(playerGroup.position.x, playerGroup.position.y + 0.8, playerGroup.position.z - 1.2);
+
+      // 4. Анимация конвейера и производство подарков эльфами
+      beltSegments.forEach(seg => {
+        seg.position.z += dt * 2.2 * speedMult;
+        if (seg.position.z > 3.2) seg.position.z = -3.2;
+      });
+
+      workers.forEach((w, idx) => {
+        w.elfHead.rotation.z = Math.sin(elapsed * 6 + idx) * 0.15;
+      });
+
+      const prodRate = (0.7 + workers.length * 0.45 + (state.factoryLevel - 1) * 0.35) * speedMult;
+      prodTimer += dt * prodRate;
+      if (prodTimer >= 1.5) {
+        prodTimer = 0;
+        if (trayGifts.length < maxTrayGifts) {
+          addGiftToTray();
+          updateHUD();
+        }
+      }
+
+      // 5. Подбор подарков с лотка в руки Санте
+      if (playerGroup.position.distanceTo(pickupZonePos) < 2.1) {
+        if (trayGifts.length > 0 && state.carriedGifts.length < state.carryCapacity) {
+          const gift = trayGifts.pop();
+          world.remove(gift);
+          gift.position.set(0, state.carriedGifts.length * 0.37, 0);
+          gift.rotation.set(0, (Math.random() - 0.5) * 0.25, 0);
+          carryAnchor.add(gift);
+          state.carriedGifts.push(gift);
+          sfx.pick();
+          updateHUD();
+        }
+      }
+
+      // 6. Выгрузка подарков на витрины и сбор золотых монет
+      counters.forEach(cnt => {
+        if (!cnt.unlocked) return;
+
+        // Зона выгрузки подарков (слева от прилавка)
+        const dropPos = cnt.pos.clone().add(new THREE.Vector3(-2.4, 0, 0));
+        if (playerGroup.position.distanceTo(dropPos) < 1.8) {
+          if (state.carriedGifts.length > 0 && cnt.gifts.length < cnt.maxCap) {
+            const gift = state.carriedGifts.pop();
+            carryAnchor.remove(gift);
+
+            const idx = cnt.gifts.length;
+            const col = idx % 4;
+            const row = Math.floor((idx % 8) / 4);
+            const layer = Math.floor(idx / 8);
+            gift.position.set(-0.9 + col * 0.6, 1.18 + layer * 0.37, -0.35 + row * 0.7);
+            cnt.group.add(gift);
+            cnt.gifts.push(gift);
+            sfx.drop();
+            updateHUD();
+          }
+        }
+
+        // Зона сбора накопившихся монет
+        const coinCollectPos = cnt.pos.clone().add(new THREE.Vector3(0, 0, 1.85));
+        if (playerGroup.position.distanceTo(coinCollectPos) < 1.7 && cnt.coinPool > 0) {
+          const gained = cnt.coinPool;
+          state.coins += gained;
+          cnt.coinPool = 0;
+          cnt.coinMeshes.forEach(m => cnt.group.remove(m));
+          cnt.coinMeshes = [];
+          sfx.coin();
+          spawnFloatingText(coinCollectPos, `+${gained} 🪙`, '#ffd166');
+          updateHUD();
+        }
+      });
+
+      // 7. Спавн и движение покупателей к витринам
+      shopperSpawnTimer += dt * speedMult;
+      if (shopperSpawnTimer >= 2.6 && shoppers.length < 5) {
+        shopperSpawnTimer = 0;
+        const activeCounters = counters.filter(c => c.unlocked);
+        const chosen = activeCounters[Math.floor(Math.random() * activeCounters.length)];
+        if (chosen) spawnShopper(chosen);
+      }
+
+      for (let i = shoppers.length - 1; i >= 0; i--) {
+        const s = shoppers[i];
+        const targetPos = s.counter.pos.clone().add(new THREE.Vector3(2.3, 0, 0));
+
+        if (s.state === 'entering') {
+          const dir = targetPos.clone().sub(s.grp.position);
+          if (dir.length() > 0.25) {
+            dir.normalize();
+            s.grp.position.addScaledVector(dir, dt * 4.2 * speedMult);
+            s.grp.position.y = Math.abs(Math.sin(elapsed * 12 + i)) * 0.12;
+          } else {
+            s.state = 'buying';
+            s.grp.position.y = 0;
+          }
+        } else if (s.state === 'buying') {
+          if (s.counter.gifts.length > 0) {
+            const soldGift = s.counter.gifts.pop();
+            s.counter.group.remove(soldGift);
+
+            // Добавляем монетки в стопку перед витриной
+            s.counter.coinPool += state.giftSellPrice;
+            const cIdx = s.counter.coinMeshes.length;
+            if (cIdx < 18) {
+              const coinMesh = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.32, 0.32, 0.1, 12),
+                goldMat
+              );
+              coinMesh.position.set(
+                -0.4 + (cIdx % 3) * 0.4,
+                0.08 + Math.floor(cIdx / 3) * 0.11,
+                1.85
+              );
+              s.counter.group.add(coinMesh);
+              s.counter.coinMeshes.push(coinMesh);
+            }
+            s.state = 'leaving';
+          }
+        } else if (s.state === 'leaving') {
+          s.grp.position.x += dt * 4.8 * speedMult;
+          s.grp.position.y = Math.abs(Math.sin(elapsed * 12 + i)) * 0.12;
+          if (s.grp.position.x > 13.5) {
+            world.remove(s.grp);
+            shoppers.splice(i, 1);
+          }
+        }
+      }
+
+      // 8. Взаимодействие с площадками постройки/улучшений на полу
+      pads.forEach(pad => {
+        if (!pad.active) return;
+
+        // Проецируем 3D-координаты площадки на экран для HTML-ценника
+        const labelWorld = pad.pos.clone().add(new THREE.Vector3(0, 1.5, 0));
+        const proj = labelWorld.project(camera);
+        const sx = (proj.x * 0.5 + 0.5) * window.innerWidth;
+        const sy = (-(proj.y * 0.5) + 0.5) * window.innerHeight;
+        pad.tag.style.left = `${sx}px`;
+        pad.tag.style.top = `${sy}px`;
+
+        const dist = playerGroup.position.distanceTo(pad.pos);
+        if (dist < 1.45 && state.coins >= pad.cost) {
+          pad.progress += dt * 1.35;
+          const sc = Math.min(1, pad.progress);
+          pad.fillMesh.scale.set(sc, sc, 1);
+          if (pad.progress >= 1.0) {
+            state.coins -= pad.cost;
+            pad.progress = 0;
+            pad.fillMesh.scale.set(0.01, 0.01, 1);
+            pad.onComplete(pad);
+            updateHUD();
+          }
+        } else {
+          pad.progress = Math.max(0, pad.progress - dt * 2.0);
+          const sc = Math.max(0.01, pad.progress);
+          pad.fillMesh.scale.set(sc, sc, 1);
+        }
+      });
+
+      // 9. Падение снежинок и вращение звезды
+      treeStar.rotation.y += dt * 1.4;
+      const sAttr = snowPoints.geometry.attributes.position;
+      for (let i = 0; i < snowCount; i++) {
+        let sy = sAttr.getY(i) - dt * 2.1;
+        if (sy < 0) sy = 18;
+        sAttr.setY(i, sy);
+      }
+      sAttr.needsUpdate = true;
+
+      renderer.render(scene, camera);
+    }
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    animate();
+  </script>
+</body>
+</html>
